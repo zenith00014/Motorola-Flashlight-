@@ -131,7 +131,7 @@ final class StarApi {
   static boolean isPast(String date,String time){try{if(date.isEmpty()||time.isEmpty())return false;String t=time.length()==5?time+":00":time;return LocalDateTime.parse(date+"T"+t).isBefore(LocalDateTime.now(ZoneId.of("Asia/Dhaka")));}catch(Exception e){return false;}}
   static String norm(String s){return s==null?"":s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]","");}
   static String enc(String s)throws Exception{return URLEncoder.encode(s,StandardCharsets.UTF_8.name());}
-  static String money(double n){return String.format(Locale.US,n==Math.floor(n)?"%.0f":"%.2f",n>100000?n/100.0:n);}
+  static String money(double n){return String.format(Locale.US,n==Math.floor(n)?"%.0f":"%.2f",n>2000?n/100.0:n);}
   static void postJson(String url,JSONObject p)throws Exception{
     HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(10000);c.setReadTimeout(12000);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
     try(OutputStream o=c.getOutputStream()){o.write(p.toString().getBytes(StandardCharsets.UTF_8));}int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();if(in!=null)in.close();c.disconnect();if(code<200||code>=300)throw new Exception("Telegram HTTP "+code);
