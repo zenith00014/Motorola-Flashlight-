@@ -19,20 +19,36 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import glob, pathlib, string
+          import base64, glob, pathlib, subprocess, tempfile
           files = sorted(glob.glob("sony_square_seat_watcher_ticket_feed_v13.part*"))
-          allowed = set(string.ascii_letters + string.digits + "+/=" + "\\r\\n\\t ")
-          all_data = b""
-          for name in files:
-              b = pathlib.Path(name).read_bytes()
-              bad = sorted(set(chr(x) for x in b if chr(x) not in allowed))
-              eq = [i for i,x in enumerate(b) if x == 61]
-              print(name, "bytes=", len(b), "equals=", len(eq), "bad=", repr(bad[:20]), "ends=", repr(b[-12:]))
-              all_data += b
-          pathlib.Path("/tmp/source.b64").write_bytes(all_data)
+          chunks = [pathlib.Path(p).read_text() for p in files]
+          print("Chunks:", [(p, len(c), [(i, repr(ch)) for i,ch in enumerate(c) if ch.isspace()][:5]) for p,c in zip(files,chunks)])
+          candidates = []
+          raw = "".join(chunks)
+          candidates.append(("raw", raw))
+          if len(chunks) > 10:
+              for pos, s in [("first", chunks[10][1:]), ("last", chunks[10][:-1])]:
+                  cc = chunks.copy(); cc[10] = s; candidates.append(("part10_drop_"+pos, "".join(cc)))
+          candidates.extend([("all_drop_last", raw[:-1]), ("all_drop_first", raw[1:])])
+          candidates.append(("strip_whitespace", "".join("".join(chunks).split())))
+          for label, value in candidates:
+              clean = "".join(value.split())
+              try:
+                  decoded = base64.b64decode(clean + "=" * ((4-len(clean)%4)%4), validate=True)
+              except Exception as e:
+                  print(label, "base64 fail", len(clean), str(e)); continue
+              with tempfile.NamedTemporaryFile(delete=False) as tmp:
+                  tmp.write(decoded); name=tmp.name
+              ok = subprocess.run(["xz","-t",name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+              print(label, "chars",len(clean),"bytes",len(decoded),"xz_ok",ok)
+              if ok:
+                  pathlib.Path("/tmp/source.xz").write_bytes(decoded)
+                  pathlib.Path("/tmp/source_bundle_choice").write_text(label)
+                  break
+          else:
+              raise SystemExit("No source chunk variant passed xz integrity check")
           PY
-          tr -d '\\r\\n\\t ' < /tmp/source.b64 > /tmp/source.clean.b64
-          base64 --decode --ignore-garbage /tmp/source.clean.b64 > /tmp/source.xz
+          cat /tmp/source_bundle_choice
           xz --decompress --stdout /tmp/source.xz > /tmp/source.bundle
           file /tmp/source.bundle
           mkdir -p /tmp/source
