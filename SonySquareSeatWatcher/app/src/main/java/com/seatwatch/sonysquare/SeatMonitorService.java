@@ -65,6 +65,22 @@ public class SeatMonitorService extends Service {
       ed.putStringSet("known_show_ids",knownShows).putStringSet("known_seat_keys",knownSeats).putStringSet("notified_event_keys",notified);
     }
     ed.apply();
+    if(!r.newEvents.isEmpty()){
+      StringBuilder msg=new StringBuilder("NEW TICKETS / SEATS AVAILABLE\\nAvengers: Doomsday · Sony Square\\n\\n");
+      for(String event:r.newEvents){
+        String[] bits=event.split(":",2);String kind=bits[0],key=bits.length>1?bits[1]:"";String showId=kind.equals("seat")&&key.contains("|")?key.substring(0,key.indexOf("|")):key;
+        for(int i=0;i<r.showsJson.length();i++){
+          org.json.JSONObject show=r.showsJson.optJSONObject(i);if(show==null||!show.optString("id","").equals(showId))continue;
+          msg.append(show.optString("date","")).append(" · ").append(show.optString("time","")).append(" · ").append(show.optString("hall","")).append(" · ").append(show.optString("format","")).append("\\n");
+          if(kind.equals("seat")){
+            String seatId=key.substring(key.indexOf("|")+1);org.json.JSONArray seats=show.optJSONArray("seats");
+            if(seats!=null)for(int j=0;j<seats.length();j++){org.json.JSONObject seat=seats.optJSONObject(j);if(seat!=null&&seat.optString("id","").equals(seatId)){msg.append("• Seat ").append(seat.optString("label",seatId)).append(" · ").append(seat.optString("category","")).append(" ").append(seat.optString("price","")).append("\\n");break;}}
+          }else msg.append("• New show listing published\\n");
+          break;
+        }
+      }
+      r.alertMessage=msg.append("\\nhttps://starcineplex.com/showtimes").toString();
+    }
   }
   void notifyNew(ScanResult r){
     String body=r.alertMessage;
