@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
       float left=d(22),top=d(29),cw=(w-left-d(8))/cols,ch=(h-top-d(6))/rows,sw=Math.min(d(16),cw*.7f),sh=Math.min(d(13),ch*.65f);
       for(int ri=0;ri<rows;ri++){p.setTextAlign(Paint.Align.RIGHT);p.setColor(MUTED);p.setTextSize(d(8));cv.drawText(rowLabel(ri),left-d(5),top+(ri+.65f)*ch,p);
         for(int ci=0;ci<cols;ci++){JSONObject s=cells.get(ri+":"+ci);if(s==null)continue;float x=left+(ci+.5f)*cw,y=top+(ri+.5f)*ch;r.set(x-sw/2,y-sh/2,x+sw/2,y+sh/2);boolean free=s.optBoolean("available",false);
-          if(free){String tier=s.optString("tier","other");int col=tier.equals("gold")?0xFFFFD15C:tier.equals("silver")?0xFFB8C4CE:tier.equals("bronze")?0xFFC98A54:0xFF728477;p.setColor(col);cv.drawRoundRect(r,d(3),d(3),p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1.3f));p.setColor(LIME);cv.drawRoundRect(r,d(3),d(3),p);p.setStyle(Paint.Style.FILL);}
+          if(free){String tier=s.optString("tier","other");int col=tier.equals("gold")?0xFFFFD15C:tier.equals("silver")?0xFFB8C4CE:tier.equals("bronze")?0xFFC98A54:0xFF728477;p.setColor(col);cv.drawRoundRect(r,d(3),d(3),p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1));p.setColor(LIME);cv.drawRoundRect(r,d(3),d(3),p);p.setStyle(Paint.Style.FILL);}
           else{p.setColor(0xFF222925);cv.drawRoundRect(r,d(3),d(3),p);p.setColor(0xFFE1E7E1);cv.drawCircle(x,y-sh*.16f,Math.max(d(2),sw*.13f),p);r.set(x-sw*.2f,y-sh*.04f,x+sw*.2f,y+sh*.32f);cv.drawRoundRect(r,d(3),d(3),p);}
         }
       }
