@@ -59,7 +59,7 @@ final class StarApi {
                 result.shows.add(info);
             }catch(Exception e){complete=false;result.warnings.add(show.optString("date","")+" "+show.optString("time","")+": "+e.getMessage());}
         }
-        result.completeInventory=complete;result.currentOpen=current;result.summary="Checked "+result.shows.size()+" show(s) at "+venueName;
+        result.completeInventory=complete;result.currentOpen.addAll(current);result.summary="Checked "+result.shows.size()+" show(s) at "+venueName;
         SharedPreferences p=context.getSharedPreferences("seat_watch_prefs",Context.MODE_PRIVATE);
         Set<String> before=new HashSet<>(p.getStringSet("open_seat_keys",new HashSet<>()));
         result.firstBaseline=!p.getBoolean("has_baseline",false);
