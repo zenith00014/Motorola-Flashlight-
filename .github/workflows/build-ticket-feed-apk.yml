@@ -19,36 +19,31 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import base64, glob, pathlib, subprocess, tempfile
+          import base64, glob, lzma, pathlib
           files = sorted(glob.glob("sony_square_seat_watcher_ticket_feed_v13.part*"))
           chunks = [pathlib.Path(p).read_text() for p in files]
-          print("Chunks:", [(p, len(c), [(i, repr(ch)) for i,ch in enumerate(c) if ch.isspace()][:5]) for p,c in zip(files,chunks)])
-          candidates = []
           raw = "".join(chunks)
-          candidates.append(("raw", raw))
-          if len(chunks) > 10:
-              for pos, s in [("first", chunks[10][1:]), ("last", chunks[10][:-1])]:
-                  cc = chunks.copy(); cc[10] = s; candidates.append(("part10_drop_"+pos, "".join(cc)))
-          candidates.extend([("all_drop_last", raw[:-1]), ("all_drop_first", raw[1:])])
-          candidates.append(("strip_whitespace", "".join("".join(chunks).split())))
-          for label, value in candidates:
-              clean = "".join(value.split())
-              try:
-                  decoded = base64.b64decode(clean + "=" * ((4-len(clean)%4)%4), validate=True)
-              except Exception as e:
-                  print(label, "base64 fail", len(clean), str(e)); continue
-              with tempfile.NamedTemporaryFile(delete=False) as tmp:
-                  tmp.write(decoded); name=tmp.name
-              ok = subprocess.run(["xz","-t",name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
-              print(label, "chars",len(clean),"bytes",len(decoded),"xz_ok",ok)
-              if ok:
+          print("Total chunk chars:", len(raw), "part lengths:", [len(x) for x in chunks])
+          if len(raw) % 4 == 1 and len(chunks) > 10 and len(chunks[10]) == max(map(len,chunks)):
+              original = chunks[10]
+              for i in range(len(original)):
+                  candidate = raw[:sum(map(len,chunks[:10]))+i] + raw[sum(map(len,chunks[:10]))+i+1:]
+                  try:
+                      decoded = base64.b64decode(candidate, validate=True)
+                      lzma.decompress(decoded)
+                  except Exception:
+                      continue
                   pathlib.Path("/tmp/source.xz").write_bytes(decoded)
-                  pathlib.Path("/tmp/source_bundle_choice").write_text(label)
+                  print("Recovered by removing position", i, "from part 10")
                   break
+              else:
+                  raise SystemExit("No single-character removal from part 10 restored the XZ stream")
           else:
-              raise SystemExit("No source chunk variant passed xz integrity check")
+              clean = "".join(raw.split())
+              decoded = base64.b64decode(clean + "="*((4-len(clean)%4)%4), validate=True)
+              lzma.decompress(decoded)
+              pathlib.Path("/tmp/source.xz").write_bytes(decoded)
           PY
-          cat /tmp/source_bundle_choice
           xz --decompress --stdout /tmp/source.xz > /tmp/source.bundle
           file /tmp/source.bundle
           mkdir -p /tmp/source
