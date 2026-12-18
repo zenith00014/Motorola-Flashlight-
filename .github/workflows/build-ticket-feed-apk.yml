@@ -18,8 +18,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat sony_square_seat_watcher_ticket_feed_v13.part* > /tmp/source.b64
-          base64 --decode /tmp/source.b64 > /tmp/source.xz
+          python3 - <<'PY'
+          import glob, pathlib, string
+          files = sorted(glob.glob("sony_square_seat_watcher_ticket_feed_v13.part*"))
+          allowed = set(string.ascii_letters + string.digits + "+/=" + "\\r\\n\\t ")
+          all_data = b""
+          for name in files:
+              b = pathlib.Path(name).read_bytes()
+              bad = sorted(set(chr(x) for x in b if chr(x) not in allowed))
+              eq = [i for i,x in enumerate(b) if x == 61]
+              print(name, "bytes=", len(b), "equals=", len(eq), "bad=", repr(bad[:20]), "ends=", repr(b[-12:]))
+              all_data += b
+          pathlib.Path("/tmp/source.b64").write_bytes(all_data)
+          PY
+          tr -d '\\r\\n\\t ' < /tmp/source.b64 > /tmp/source.clean.b64
+          base64 --decode --ignore-garbage /tmp/source.clean.b64 > /tmp/source.xz
           xz --decompress --stdout /tmp/source.xz > /tmp/source.bundle
           file /tmp/source.bundle
           mkdir -p /tmp/source
