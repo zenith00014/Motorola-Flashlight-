@@ -31,8 +31,8 @@ final class StarApi {
     for(int i=0;i<apiShows.length();i++){
       JSONObject raw=apiShows.optJSONObject(i);if(raw==null)continue;
       if(!venueId.equals(raw.optString("venueId","")))continue;
-      String status=raw.optString("status","").toLowerCase(Locale.ROOT);
-      if(!(status.isEmpty()||status.contains("sell")||status.contains("active")||status.contains("available")))continue;
+      String status=norm(raw.optString("status",""));
+      if(status.contains("cancel")||status.contains("expired")||status.equals("inactive")||status.equals("deleted")||status.equals("closed"))continue;
       String date=first(raw,"date","showDate","startDate"),time=first(raw,"time","showTime","startTime");
       if(isPast(date,time))continue;
       String id=first(raw,"id","showId");if(id.isEmpty()){complete=false;continue;}
